@@ -8,11 +8,11 @@ This is the **RAP Framework Wiki** - centralized documentation for the Research 
 
 ## Related Projects
 
-| Project | Path | Purpose |
-|---------|------|---------|
-| **Research Assistant Platform (RAP)** | `~/development/anthropics/projects/research_analysis_platform` | Main platform: LLM-powered academic paper analysis with configurable plans and multi-provider agent framework |
-| **RAP Importer Plugin** | `~/development/anthropics/projects/rap_importer_plugin` | macOS file watcher for automatic PDF import to DEVONthink with OCR |
-| **RAP Obsidian Utils** | `~/development/anthropics/projects/rap_obsidian_utils` | Utilities for Obsidian markdown: metadata extraction, YAML front matter management |
+| Project | Repository | Purpose |
+|---------|------------|---------|
+| **Research Assistant Platform (RAP)** | [rap_framework](https://github.com/idarthjedi/rap_framework) | Main platform: LLM-powered academic paper analysis with configurable plans and multi-provider agent framework |
+| **RAP Importer Plugin** | [rap_framework_plugins](https://github.com/idarthjedi/rap_framework_plugins) | macOS file watcher for automatic PDF import to DEVONthink with OCR |
+| **RAP Obsidian Utils** | [rap_obsidian_utils](https://github.com/idarthjedi/rap_obsidian_utils) | Utilities for Obsidian markdown: metadata extraction, YAML front matter management |
 
 When answering questions about these projects, reference their `CLAUDE.md` files for authoritative guidance.
 
@@ -43,16 +43,16 @@ Use GitHub Wiki link syntax:
 
 ### Cross-Project References
 
-When documenting features, reference the source project:
+When documenting features, reference the GitHub repository:
 
 ```markdown
-See [RAP Configuration](../research_analysis_platform/config/config.json) for plan definitions.
+See [RAP Configuration](https://github.com/idarthjedi/rap_framework/blob/main/config/config.json) for plan definitions.
 ```
 
-Or use absolute paths when explaining setup:
+Or reference the repository directly:
 
 ```markdown
-The main platform lives at `~/development/anthropics/projects/research_analysis_platform`
+Clone the main platform from [rap_framework](https://github.com/idarthjedi/rap_framework)
 ```
 
 ## Documentation Guidelines
@@ -184,8 +184,7 @@ When updating project code:
 4. **Commit wiki changes** — Wiki is a separate git repo, commit and push independently
 
 ```bash
-# After making wiki changes
-cd ~/development/anthropics/projects/rap_framework.wiki
+# After making wiki changes (from wiki directory)
 git add -A
 git commit -m "docs: update <page> for <change>"
 git push
@@ -208,12 +207,9 @@ git push
 Each project's `CLAUDE.md` now references the wiki:
 
 ```markdown
-## Documentation and Planning Conventions
-
 ### Wiki (User-Facing Documentation)
 
 The RAP Framework Wiki contains all user-facing documentation:
-- **Location:** `~/development/anthropics/projects/rap_framework.wiki/`
 - **URL:** https://github.com/idarthjedi/rap_framework/wiki
 ```
 

@@ -76,7 +76,7 @@ These are only required if using cloud providers instead of local Ollama.
 ### Verify RAP Setup
 
 ```bash
-cd ~/development/anthropics/projects/research_analysis_platform
+cd rap_framework
 uv sync
 uv run rap-setup --show  # Check configuration
 uv run rap               # List available plans
@@ -104,7 +104,7 @@ DEVONthink 3 Pro is required for document management and OCR:
 ### Verify Importer Setup
 
 ```bash
-cd ~/development/anthropics/projects/rap_importer_plugin
+cd rap_importer_plugin
 uv sync
 
 # Check DEVONthink is accessible
@@ -125,25 +125,24 @@ The utility generates Obsidian-compatible YAML front matter with wiki-links (`[[
 ### Verify Utils Setup
 
 ```bash
-cd ~/development/anthropics/projects/rap_obsidian_utils
+cd rap_obsidian_utils
 uv sync
 uv run obsidian-frontmatter --help
 ```
 
-## Directory Structure
+## Clone Repositories
 
-Ensure the project directories exist:
+Clone each project you need:
 
 ```bash
-# Create parent directory if needed
-mkdir -p ~/development/anthropics/projects
+# Research Assistant Platform
+git clone https://github.com/idarthjedi/rap_framework.git
 
-# Clone or verify projects exist
-ls ~/development/anthropics/projects/
-# Should show:
-#   research_analysis_platform/
-#   rap_importer_plugin/
-#   rap_obsidian_utils/
+# RAP Importer Plugin
+git clone https://github.com/idarthjedi/rap_framework_plugins.git
+
+# RAP Obsidian Utils
+git clone https://github.com/idarthjedi/rap_obsidian_utils.git
 ```
 
 ## Quick Verification Checklist

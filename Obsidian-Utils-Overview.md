@@ -26,7 +26,8 @@ This utility automates that process:
 ## Installation
 
 ```bash
-cd ~/development/anthropics/projects/rap_obsidian_utils
+git clone https://github.com/idarthjedi/rap_obsidian_utils.git
+cd rap_obsidian_utils
 uv sync
 ```
 

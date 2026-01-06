@@ -24,10 +24,11 @@ The RAP Importer watches a folder for new files and processes them through a con
 
 ## Installation
 
-### 1. Install Dependencies
+### 1. Clone and Install Dependencies
 
 ```bash
-cd ~/development/anthropics/projects/rap_importer_plugin
+git clone https://github.com/idarthjedi/rap_framework_plugins.git
+cd rap_importer_plugin
 uv sync
 ```
 

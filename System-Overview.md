@@ -199,12 +199,12 @@ All projects use consistent naming:
     ├── markitdown/
     └── docling/
 
-~/development/anthropics/projects/
-├── research_analysis_platform/
+# Project repositories (after cloning)
+rap_framework/
 │   └── config/config.json  # Development config
-├── rap_importer_plugin/
+rap_importer_plugin/
 │   └── config/config.json  # Importer config
-└── rap_obsidian_utils/
+rap_obsidian_utils/
     └── (CLI-only, no config)
 ```
 
@@ -250,15 +250,15 @@ All projects in development mode:
 ollama serve
 
 # Terminal 2: RAP Importer (foreground for debugging)
-cd ~/development/anthropics/projects/rap_importer_plugin
+cd rap_importer_plugin
 uv run rap-importer --foreground
 
 # Terminal 3: RAP Platform (on demand)
-cd ~/development/anthropics/projects/research_analysis_platform
+cd rap_framework
 uv run rap scholarly_assessment paper.pdf output.md
 
 # Terminal 4: Obsidian Utils (on demand)
-cd ~/development/anthropics/projects/rap_obsidian_utils
+cd rap_obsidian_utils
 uv run obsidian-frontmatter -o ~/Obsidian/Papers output.md
 ```
 
