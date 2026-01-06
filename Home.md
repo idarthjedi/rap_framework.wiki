@@ -4,20 +4,19 @@ Welcome to the **Research Assistant Platform (RAP) Framework** documentation. Th
 
 ## The RAP Ecosystem
 
-| Project | Description |
-|---------|-------------|
-| **Research Assistant Platform** | LLM-powered academic paper analysis with configurable plans, multi-provider agents (Ollama, Anthropic, OpenAI), and automated methodology classification |
-| **RAP Importer Plugin** | macOS file watcher for automatic PDF import to DEVONthink with OCR and smart routing |
-| **RAP Obsidian Utils** | Markdown utilities for Obsidian: metadata extraction and YAML front matter management |
+| Project | Repository | Description |
+|---------|------------|-------------|
+| **Research Assistant Platform** | [rap_framework](https://github.com/idarthjedi/rap_framework) | LLM-powered academic paper analysis with configurable plans, multi-provider agents (Ollama, Anthropic, OpenAI), and automated methodology classification |
+| **RAP Importer Plugin** | [rap_framework_plugins](https://github.com/idarthjedi/rap_framework_plugins) | macOS file watcher for automatic PDF import to DEVONthink with OCR and smart routing |
+| **RAP Obsidian Utils** | [rap_obsidian_utils](https://github.com/idarthjedi/rap_obsidian_utils) | Markdown utilities for Obsidian: metadata extraction and YAML front matter management |
 
 ## Quick Start
 
 ### Research Assistant Platform
 
-Analyze a scholarly paper:
-
 ```bash
-cd ~/development/anthropics/projects/research_analysis_platform
+git clone https://github.com/idarthjedi/rap_framework.git
+cd rap_framework
 uv sync
 uv run rap-setup              # Configure environment
 uv run rap scholarly_assessment paper.pdf
@@ -25,20 +24,18 @@ uv run rap scholarly_assessment paper.pdf
 
 ### RAP Importer Plugin
 
-Start the file watcher:
-
 ```bash
-cd ~/development/anthropics/projects/rap_importer_plugin
+git clone https://github.com/idarthjedi/rap_framework_plugins.git
+cd rap_importer_plugin
 uv sync
 uv run rap-importer           # Runs in background
 ```
 
 ### RAP Obsidian Utils
 
-Process markdown files:
-
 ```bash
-cd ~/development/anthropics/projects/rap_obsidian_utils
+git clone https://github.com/idarthjedi/rap_obsidian_utils.git
+cd rap_obsidian_utils
 uv sync
 uv run obsidian-frontmatter -o ./output paper.md
 ```
@@ -75,15 +72,14 @@ uv run obsidian-frontmatter -o ./output paper.md
 - [[System-Overview]] - How the projects integrate
 - [[Data-Flow]] - File processing pipelines
 
-## Project Locations
+## GitHub Repositories
 
-```
-~/development/anthropics/projects/
-├── research_analysis_platform/   # Main RAP platform
-├── rap_importer_plugin/          # DEVONthink importer
-├── rap_obsidian_utils/           # Obsidian utilities
-└── rap_framework.wiki/           # This wiki
-```
+| Repository | Description |
+|------------|-------------|
+| [rap_framework](https://github.com/idarthjedi/rap_framework) | Main RAP platform |
+| [rap_framework_plugins](https://github.com/idarthjedi/rap_framework_plugins) | DEVONthink importer plugin |
+| [rap_obsidian_utils](https://github.com/idarthjedi/rap_obsidian_utils) | Obsidian utilities |
+| [rap_framework.wiki](https://github.com/idarthjedi/rap_framework/wiki) | This wiki |
 
 ## Key Technologies
 
