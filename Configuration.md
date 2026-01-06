@@ -1,0 +1,314 @@
+# Configuration
+
+Detailed configuration options for each project in the RAP ecosystem.
+
+## Research Assistant Platform (RAP)
+
+RAP uses a layered configuration system with multiple file types.
+
+### Environment Configuration (.env)
+
+User settings stored at `~/.config/rap/.env`:
+
+```bash
+# Output directory for analysis results
+RAP_OUTPUT_DIR=~/Documents/RAP/output
+
+# Cache directory for converted files
+RAP_CACHE_DIR=~/.cache/rap
+
+# Ollama server URL
+RAP_OLLAMA_BASE_URL=http://localhost:11434
+
+# External prompts directory
+RAP_PROMPTS_DIR=~/.config/rap/prompts
+
+# Configuration file path (optional override)
+RAP_CONFIG_FILE=~/.config/rap/config/config.json
+
+# Headless mode for batch processing
+RAP_HEADLESS=false
+
+# Docling OCR (for scanned PDFs)
+RAP_DOCLING_OCR=true
+```
+
+**Configuration priority:**
+1. CLI flags (highest)
+2. Environment variables
+3. `~/.config/rap/.env`
+4. Project `.env` (fallback)
+
+### Managing Environment
+
+```bash
+# Interactive setup (recommended)
+uv run rap-setup
+
+# Show current configuration
+uv run rap-setup --show
+
+# Reset to defaults
+uv run rap-setup --reset
+```
+
+### Plan Configuration (config.json)
+
+Workflow definitions stored in `config/config.json`:
+
+```json
+{
+  "plans": {
+    "scholarly_assessment": {
+      "description": "Analyze academic papers",
+      "inputs": [...],
+      "steps": [...],
+      "outputs": [...]
+    }
+  }
+}
+```
+
+**Configuration file priority:**
+1. `--config` CLI flag
+2. `RAP_CONFIG_FILE` environment variable
+3. `~/.config/rap/config/config.json`
+4. `config/config.json` (project directory)
+
+See [[Plans-and-Steps]] for detailed plan configuration.
+
+### Cache Configuration
+
+RAP caches converted markdown files to speed up repeated analyses:
+
+```
+~/.cache/rap/
+└── markdown/
+    ├── markitdown/    # Markitdown conversions
+    │   └── <hash>.md
+    └── docling/       # Docling conversions
+        └── <hash>.md
+```
+
+**Cache management:**
+
+```bash
+uv run rap-cache --show           # Show statistics
+uv run rap-cache --clear all      # Clear everything
+uv run rap-cache --clear markitdown
+uv run rap-cache --clear docling
+```
+
+### Logging Configuration
+
+Control output verbosity with `--log-level` or `-l`:
+
+| Level | Console Output | File Output |
+|-------|----------------|-------------|
+| ERROR | Errors only | None |
+| WARNING | Warnings+ | None |
+| INFO | Normal operation | None |
+| DEBUG | Detailed diagnostics | `{plan}_{timestamp}/{plan}.md` |
+| TRACE | DEBUG on console | Full prompts/responses to separate files |
+
+**TRACE output files:**
+```
+$OUTPUT_DIR/scholarly_assessment_20251222_0145/
+├── scholarly_assessment.md
+├── 01_convert_input_prompt_raw.md
+├── 01_convert_input_prompt_combined.md
+├── 01_convert_input_response.md
+└── ...
+```
+
+---
+
+## RAP Importer Plugin
+
+### Main Configuration (config.json)
+
+Located at `config/config.json`:
+
+```json
+{
+  "name": "RAP Research",
+  "global_exclude_paths": ["*/EndNote/*", "*/Staging/*"],
+  "watch": {
+    "folder": "/Users/you/Research/Inbox",
+    "patterns": ["*.pdf"],
+    "recursive": true,
+    "stability_seconds": 2,
+    "delete_on_success": false
+  },
+  "pipeline": {
+    "scripts": [...]
+  }
+}
+```
+
+### Watch Configuration
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `folder` | string | Absolute path to watch folder |
+| `patterns` | array | File patterns to match (e.g., `["*.pdf", "*.docx"]`) |
+| `recursive` | bool | Watch subdirectories |
+| `stability_seconds` | int | Wait time before processing (ensures file is fully written) |
+| `delete_on_success` | bool | Remove source file after successful pipeline |
+
+### Global Exclusions
+
+Files matching `global_exclude_paths` are completely ignored:
+
+```json
+{
+  "global_exclude_paths": [
+    "*/EndNote/*",      // EndNote library folders
+    "*/Staging/*",      // Manual processing folders
+    "*/.Trash/*"        // Trash folders
+  ]
+}
+```
+
+### Pipeline Scripts
+
+Each script in the pipeline processes files sequentially:
+
+```json
+{
+  "name": "DEVONthink Import",
+  "reqs": "DEVONthink 3 must be running",
+  "type": "applescript",
+  "path": "scripts/devonthink_importer.scpt",
+  "enabled": true,
+  "args": ["{file_path}", "{relative_path}"],
+  "include_paths": ["Liberty University/*"],
+  "exclude_paths": ["*/Archive/*"]
+}
+```
+
+**Script types:**
+
+| Type | Execution Method |
+|------|------------------|
+| `applescript` | `osascript <path> <args>` |
+| `python` | `python <path> <args>` |
+| `command` | Direct shell execution |
+
+**Variable substitution:**
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `{file_path}` | Full POSIX path | `/Users/you/Inbox/DB/file.pdf` |
+| `{relative_path}` | Path from watch folder | `DB/Group/file.pdf` |
+| `{filename}` | Just the filename | `file.pdf` |
+| `{database}` | First path component | `DB` |
+| `{group_path}` | Path between database and file | `Group` |
+| `{base_folder}` | Watch folder path | `/Users/you/Inbox` |
+| `{log_level}` | Current log level | `DEBUG` |
+
+### Path Filtering
+
+Scripts can be limited to specific folders:
+
+```json
+{
+  "include_paths": ["Liberty University/*"],
+  "exclude_paths": ["*/Archive/*", "*/Old/*"]
+}
+```
+
+**Filtering logic:**
+1. No filters → runs on all files
+2. Exclude checked first → if match, skip (blocklist)
+3. Include checked second → at least one must match (allowlist)
+
+**Key principle:** Exclude always wins over include.
+
+See [[Pipeline-Configuration]] for advanced examples.
+
+---
+
+## RAP Obsidian Utils
+
+### CLI Options
+
+The utility is configured entirely via CLI arguments:
+
+```bash
+uv run obsidian-frontmatter [OPTIONS] FILE
+
+Options:
+  -o, --output-dir DIRECTORY  Output directory (required)
+  -n, --dry-run              Preview without writing
+  -v, --verbose              Detailed output
+```
+
+### Expected Input Format
+
+The utility expects markdown files with this structure:
+
+```markdown
+---
+sourcehash: abc123    # Preserved in output
+---
+# Document Title
+
+**Author(s):** Author One, Author Two
+**Publication:** Journal Name
+**Date:** January 2024
+
+Content...
+```
+
+### Output Format
+
+Processed files have Obsidian-compatible front matter:
+
+```yaml
+---
+Title: "Document Title"
+Authors:
+  - "[[Author One]]"
+  - "[[Author Two]]"
+Book: "[[Journal Name]]"
+Date: "January 2024"
+sourcehash: abc123
+---
+```
+
+**Wiki-link format:** Authors and publications are wrapped in `[[...]]` for Obsidian linking.
+
+See [[Front-Matter-Format]] for field details and edge cases.
+
+---
+
+## Configuration File Locations Summary
+
+| Project | File | Location |
+|---------|------|----------|
+| RAP | Environment | `~/.config/rap/.env` |
+| RAP | Plans | `~/.config/rap/config/config.json` |
+| RAP | Schema | `~/.config/rap/config/config.schema.json` |
+| RAP | Prompts | `~/.config/rap/prompts/` |
+| RAP | Cache | `~/.cache/rap/markdown/` |
+| Importer | Config | `config/config.json` (project) |
+| Importer | Schema | `config/config.schema.json` (project) |
+| Utils | None | CLI arguments only |
+
+---
+
+## Development vs Production
+
+| Setting | Development | Production |
+|---------|-------------|------------|
+| `RAP_PROMPTS_DIR` | `./prompts` | `~/.config/rap/prompts` |
+| `RAP_CONFIG_FILE` | `config/config.json` | `~/.config/rap/config/config.json` |
+| `.env` location | Project directory | `~/.config/rap/.env` |
+
+**Tip:** For development, set `RAP_PROMPTS_DIR=./prompts` in your project `.env` to use prompts directly without copying.
+
+---
+
+**Previous:** [[Installation]] - Step-by-step installation
+**Next:** [[RAP-Overview]] - Architecture and concepts

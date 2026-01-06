@@ -1,0 +1,460 @@
+# DEVONthink Integration
+
+This page covers the AppleScript integration between RAP Importer and DEVONthink 3, including OCR settings and smart rules.
+
+## Overview
+
+DEVONthink is a document management application for macOS. RAP Importer uses AppleScript to:
+
+1. Import files into specific databases and groups
+2. Apply OCR to scanned documents
+3. Trigger smart rules for further processing
+
+```
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
+│  RAP Importer   │────►│   AppleScript    │────►│   DEVONthink    │
+│                 │     │                  │     │                 │
+│  • File path    │     │  • Parse path    │     │  • OCR import   │
+│  • Relative path│     │  • Find database │     │  • Create group │
+│                 │     │  • Create groups │     │  • Smart rules  │
+└─────────────────┘     └──────────────────┘     └─────────────────┘
+```
+
+## DEVONthink Basics
+
+### Bundle ID
+
+DEVONthink uses bundle ID `DNtp` for AppleScript:
+
+```applescript
+tell application id "DNtp"
+    -- commands here
+end tell
+```
+
+### Databases
+
+Databases are top-level containers:
+
+```applescript
+tell application id "DNtp"
+    -- Get all databases
+    set allDBs to databases
+
+    -- Get database by name
+    set theDB to database "Research"
+
+    -- Get database properties
+    set dbName to name of theDB
+    set dbPath to path of theDB
+end tell
+```
+
+### Groups
+
+Groups are folders within databases:
+
+```applescript
+tell application id "DNtp"
+    set theDB to database "Research"
+
+    -- Get root groups
+    set rootGroups to root of theDB
+
+    -- Create nested groups (creates intermediates)
+    set destGroup to create location "Papers/2024/January" in theDB
+end tell
+```
+
+### Records
+
+Records are documents within groups:
+
+```applescript
+tell application id "DNtp"
+    -- Import file
+    set theRecord to import "/path/to/file.pdf" to someGroup
+
+    -- Get record properties
+    set recName to name of theRecord
+    set recPath to path of theRecord
+end tell
+```
+
+## The Importer Script
+
+### Source Location
+
+```
+scripts/
+├── devonthink_importer.applescript  # Source (editable)
+└── devonthink_importer.scpt         # Compiled (executable)
+```
+
+### Compilation
+
+After editing the `.applescript` file, compile it:
+
+```bash
+osacompile -o scripts/devonthink_importer.scpt scripts/devonthink_importer.applescript
+```
+
+### Script Interface
+
+The script accepts two arguments:
+
+```applescript
+on run argv
+    set filePath to item 1 of argv      -- Full POSIX path
+    set relativePath to item 2 of argv  -- Path from watch folder
+    -- ...
+end run
+```
+
+**Example invocation:**
+```bash
+osascript scripts/devonthink_importer.scpt \
+    "/Users/you/Inbox/Research/Papers/article.pdf" \
+    "Research/Papers/article.pdf"
+```
+
+### Path Parsing
+
+The script parses `relativePath` to determine routing:
+
+```
+Research/Papers/article.pdf
+│        │      └── filename
+│        └── group_path
+└── database
+```
+
+```applescript
+-- Parse path components
+set pathComponents to my splitPath(relativePath)
+set databaseName to item 1 of pathComponents
+set groupPath to items 2 thru -2 of pathComponents as text
+set fileName to last item of pathComponents
+```
+
+## OCR Import
+
+### Basic OCR Import
+
+```applescript
+tell application id "DNtp"
+    set theDB to database databaseName
+    set destGroup to create location groupPath in theDB
+
+    -- OCR and import
+    set theRecord to ocr file filePath to destGroup
+end tell
+```
+
+### OCR Options
+
+DEVONthink's OCR uses ABBYY FineReader:
+
+| Setting | Location | Options |
+|---------|----------|---------|
+| Language | Preferences → OCR | Multiple languages |
+| Quality | Preferences → OCR | Fast, Balanced, Accurate |
+| PDF Type | Preferences → OCR | Searchable, Text-only |
+
+### Non-OCR Import
+
+For already-searchable PDFs:
+
+```applescript
+tell application id "DNtp"
+    set theRecord to import filePath to destGroup
+end tell
+```
+
+### Conditional OCR
+
+Check if OCR is needed:
+
+```applescript
+tell application id "DNtp"
+    -- Import first
+    set theRecord to import filePath to destGroup
+
+    -- Check if searchable
+    if word count of theRecord is 0 then
+        -- Needs OCR
+        set theRecord to ocr record theRecord
+    end if
+end tell
+```
+
+## Smart Rules
+
+### Triggering Smart Rules
+
+After import, trigger smart rules:
+
+```applescript
+tell application id "DNtp"
+    set theRecord to ocr file filePath to destGroup
+
+    -- Trigger rules for this record
+    perform smart rule record theRecord trigger import event
+end tell
+```
+
+### Trigger Events
+
+| Event | When Triggered |
+|-------|----------------|
+| `import event` | After import |
+| `OCR event` | After OCR |
+| `create event` | After record creation |
+| `open event` | When record opened |
+
+### Common Smart Rules
+
+**Auto-tagging by group:**
+- Condition: Group is "Research"
+- Action: Add tag "research"
+
+**Move by date:**
+- Condition: Date is this year
+- Action: Move to group "2024"
+
+**Apply labels:**
+- Condition: Kind is PDF
+- Action: Set label to "Unread"
+
+## Error Handling
+
+### Script Error Handling
+
+```applescript
+on run argv
+    try
+        -- Main logic
+        set filePath to item 1 of argv
+        set relativePath to item 2 of argv
+
+        tell application id "DNtp"
+            -- Import logic
+        end tell
+
+        return "success"
+
+    on error errMsg number errNum
+        -- Log error
+        do shell script "echo 'Error " & errNum & ": " & errMsg & "' >> /tmp/devonthink_import.log"
+        error errMsg number errNum
+    end try
+end run
+```
+
+### Common Errors
+
+| Error | Cause | Solution |
+|-------|-------|----------|
+| "Database not found" | Database name mismatch | Check spelling, case-sensitivity |
+| "Application isn't running" | DEVONthink not open | Start DEVONthink first |
+| "Access not allowed" | Permission denied | Grant Automation permission |
+| "File not found" | Invalid path | Check file exists, use POSIX path |
+
+### Validating Database Names
+
+```applescript
+on getDatabaseByName(dbName)
+    tell application id "DNtp"
+        set allDBs to databases
+        repeat with db in allDBs
+            if name of db is dbName then
+                return db
+            end if
+        end repeat
+    end tell
+    error "Database not found: " & dbName
+end getDatabaseByName
+```
+
+## Complete Script Example
+
+```applescript
+(*
+    DEVONthink Importer Script
+
+    Arguments:
+        1. filePath - Full POSIX path to file
+        2. relativePath - Path from watch folder (Database/Group/file.pdf)
+
+    Returns: "success" or throws error
+*)
+
+on run argv
+    -- Validate arguments
+    if (count of argv) < 2 then
+        error "Usage: osascript devonthink_importer.scpt <file_path> <relative_path>"
+    end if
+
+    set filePath to item 1 of argv
+    set relativePath to item 2 of argv
+
+    try
+        -- Parse relative path
+        set pathParts to my splitPath(relativePath)
+
+        if (count of pathParts) < 2 then
+            error "Invalid path structure: " & relativePath
+        end if
+
+        set databaseName to item 1 of pathParts
+        set fileName to last item of pathParts
+
+        -- Build group path (everything between database and filename)
+        if (count of pathParts) > 2 then
+            set groupPath to my joinPath(items 2 thru -2 of pathParts)
+        else
+            set groupPath to ""
+        end if
+
+        tell application id "DNtp"
+            -- Get or validate database
+            set theDB to my getDatabaseByName(databaseName)
+
+            -- Create destination group
+            if groupPath is not "" then
+                set destGroup to create location groupPath in theDB
+            else
+                set destGroup to incoming group of theDB
+            end if
+
+            -- OCR and import
+            set theRecord to ocr file filePath to destGroup
+
+            -- Trigger smart rules
+            perform smart rule record theRecord trigger import event
+
+        end tell
+
+        return "success"
+
+    on error errMsg number errNum
+        error "Import failed: " & errMsg number errNum
+    end try
+end run
+
+-- Helper: Split path by /
+on splitPath(posixPath)
+    set oldDelim to AppleScript's text item delimiters
+    set AppleScript's text item delimiters to "/"
+    set pathParts to text items of posixPath
+    set AppleScript's text item delimiters to oldDelim
+
+    -- Remove empty items
+    set cleanParts to {}
+    repeat with part in pathParts
+        if part is not "" then
+            set end of cleanParts to part as text
+        end if
+    end repeat
+
+    return cleanParts
+end splitPath
+
+-- Helper: Join path with /
+on joinPath(pathParts)
+    set oldDelim to AppleScript's text item delimiters
+    set AppleScript's text item delimiters to "/"
+    set joinedPath to pathParts as text
+    set AppleScript's text item delimiters to oldDelim
+    return joinedPath
+end joinPath
+
+-- Helper: Get database by name
+on getDatabaseByName(dbName)
+    tell application id "DNtp"
+        set allDBs to databases
+        repeat with db in allDBs
+            if name of db is dbName then
+                return db
+            end if
+        end repeat
+    end tell
+    error "Database not found: " & dbName
+end getDatabaseByName
+```
+
+## Scripting Dictionary Reference
+
+View DEVONthink's full scripting dictionary:
+
+```bash
+# View in Terminal
+sdef /Applications/DEVONthink\ 3.app | less
+
+# Open in Script Editor
+open -a "Script Editor" /Applications/DEVONthink\ 3.app
+# Then: File → Open Dictionary → DEVONthink 3
+```
+
+### Key Commands
+
+| Command | Description |
+|---------|-------------|
+| `import` | Import file without OCR |
+| `ocr file` | Import with OCR |
+| `ocr record` | OCR existing record |
+| `create location` | Create nested groups |
+| `perform smart rule` | Trigger smart rules |
+| `move record` | Move to different group |
+| `replicate record` | Create replicant |
+| `duplicate record` | Create duplicate |
+
+### Key Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `name` | text | Record/group name |
+| `path` | text | File system path |
+| `URL` | text | DEVONthink URL |
+| `tags` | list | Assigned tags |
+| `label` | integer | Color label (0-7) |
+| `rating` | integer | Star rating (0-5) |
+| `word count` | integer | Searchable words |
+
+## Testing
+
+### Test Database Connection
+
+```bash
+osascript -e 'tell application id "DNtp" to get name of databases'
+```
+
+### Test Import
+
+```bash
+# Create test file
+echo "Test content" > /tmp/test.pdf
+
+# Test import
+osascript scripts/devonthink_importer.scpt \
+    "/tmp/test.pdf" \
+    "Inbox/test.pdf"
+```
+
+### Debug Logging
+
+Add logging to your script:
+
+```applescript
+on logMessage(msg)
+    do shell script "echo '" & msg & "' >> ~/Library/Logs/devonthink_import.log"
+end logMessage
+
+-- Usage
+my logMessage("Importing: " & filePath)
+```
+
+---
+
+**Previous:** [[Pipeline-Configuration]] - Script chaining and routing
+**Next:** [[Obsidian-Utils-Overview]] - Features and usage
