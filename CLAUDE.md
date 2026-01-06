@@ -156,19 +156,65 @@ uv run obsidian-frontmatter -o <output_dir> <file.md>
 uv run obsidian-frontmatter -o <output_dir> -n <file.md>  # Dry run
 ```
 
-## Development Notes
+## Sync Guidelines
 
-### Keeping Documentation Synchronized
+### When to Update the Wiki
+
+Update wiki pages when any of these changes occur in a RAP project:
+
+| Change Type | Wiki Page(s) to Update |
+|-------------|------------------------|
+| New/changed CLI options | `CLI-Reference.md` |
+| New plan added | `CLI-Reference.md`, `Plans-and-Steps.md` |
+| Configuration format changes | `Configuration.md` |
+| Agent/provider changes | `Agent-Framework.md` |
+| Installation steps change | `Installation.md`, `Prerequisites.md` |
+| Architecture changes | `RAP-Overview.md`, `System-Overview.md` |
+| Importer plugin changes | `Importer-Setup.md`, `Pipeline-Configuration.md` |
+| Obsidian utils changes | `Obsidian-Utils-Overview.md`, `Front-Matter-Format.md` |
+| Data flow/pipeline changes | `Data-Flow.md` |
+
+### Sync Workflow
 
 When updating project code:
-1. Update the project's own `CLAUDE.md` first
-2. Update relevant wiki pages if the change affects user-facing features
-3. Ensure wiki examples match current CLI syntax
+
+1. **Update project `CLAUDE.md` first** — Technical details live in each project's CLAUDE.md
+2. **Check if wiki update needed** — Use the table above to identify affected pages
+3. **Update wiki pages** — Keep examples and commands current
+4. **Commit wiki changes** — Wiki is a separate git repo, commit and push independently
+
+```bash
+# After making wiki changes
+cd ~/development/anthropics/projects/rap_framework.wiki
+git add -A
+git commit -m "docs: update <page> for <change>"
+git push
+```
 
 ### Single Source of Truth
 
-- **Configuration details**: Live in project `CLAUDE.md` files
-- **Conceptual documentation**: Lives in wiki pages
-- **API reference**: Generated from code or in project docs/
+| Content Type | Authoritative Location |
+|--------------|------------------------|
+| User guides, CLI reference | Wiki pages |
+| Implementation details | Project `CLAUDE.md` files |
+| Configuration validation rules | `config/config.validation.md` |
+| Step implementation patterns | `config/step_creation_guide.md` |
+| JSON schema | `config/config.schema.json` |
 
-Avoid duplicating detailed technical information—link to authoritative sources instead.
+**Key principle:** Avoid duplicating detailed technical information—link to authoritative sources instead.
+
+### Cross-Repository References
+
+Each project's `CLAUDE.md` now references the wiki:
+
+```markdown
+## Documentation and Planning Conventions
+
+### Wiki (User-Facing Documentation)
+
+The RAP Framework Wiki contains all user-facing documentation:
+- **Location:** `~/development/anthropics/projects/rap_framework.wiki/`
+- **URL:** https://github.com/idarthjedi/rap_framework/wiki
+```
+
+When working on any RAP project, check both the project's `CLAUDE.md` and the wiki to understand the full documentation picture.
