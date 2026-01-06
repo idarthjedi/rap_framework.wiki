@@ -9,7 +9,8 @@ Step-by-step installation guide for each project in the RAP ecosystem.
 ### 1. Clone and Install Dependencies
 
 ```bash
-cd ~/development/anthropics/projects/research_analysis_platform
+git clone https://github.com/idarthjedi/rap_framework.git
+cd rap_framework
 uv sync
 ```
 
@@ -75,7 +76,8 @@ uv run rap scholarly_assessment /path/to/paper.pdf --log-level DEBUG
 ### 1. Clone and Install Dependencies
 
 ```bash
-cd ~/development/anthropics/projects/rap_importer_plugin
+git clone https://github.com/idarthjedi/rap_framework_plugins.git
+cd rap_importer_plugin
 uv sync
 ```
 
@@ -155,7 +157,8 @@ uv run rap-importer  # Spawns daemon, returns to terminal
 ### 1. Clone and Install Dependencies
 
 ```bash
-cd ~/development/anthropics/projects/rap_obsidian_utils
+git clone https://github.com/idarthjedi/rap_obsidian_utils.git
+cd rap_obsidian_utils
 uv sync
 ```
 
@@ -234,36 +237,25 @@ For a complete setup, create the user config directories:
 mkdir -p ~/.config/rap/{config,prompts}
 mkdir -p ~/.cache/rap/markdown/{markitdown,docling}
 
-# Copy default configs (from RAP project)
-cp ~/development/anthropics/projects/research_analysis_platform/config/config.json \
-   ~/.config/rap/config/
-cp ~/development/anthropics/projects/research_analysis_platform/config/config.schema.json \
-   ~/.config/rap/config/
-cp -r ~/development/anthropics/projects/research_analysis_platform/prompts/* \
-   ~/.config/rap/prompts/
+# Copy default configs (from RAP project directory)
+cp rap_framework/config/config.json ~/.config/rap/config/
+cp rap_framework/config/config.schema.json ~/.config/rap/config/
+cp -r rap_framework/prompts/* ~/.config/rap/prompts/
 ```
 
 ### Verify All Projects
 
-Run this script to verify the entire ecosystem:
+Run these commands to verify each project (from your projects directory):
 
 ```bash
-#!/bin/bash
-echo "=== RAP Framework Installation Check ==="
+# Research Assistant Platform
+cd rap_framework && uv run rap && cd ..
 
-echo -e "\n[1/3] Research Assistant Platform"
-cd ~/development/anthropics/projects/research_analysis_platform
-uv run rap 2>&1 | head -5
+# RAP Importer Plugin
+cd rap_importer_plugin && uv run rap-importer --help && cd ..
 
-echo -e "\n[2/3] RAP Importer Plugin"
-cd ~/development/anthropics/projects/rap_importer_plugin
-uv run rap-importer --help 2>&1 | head -3
-
-echo -e "\n[3/3] RAP Obsidian Utils"
-cd ~/development/anthropics/projects/rap_obsidian_utils
-uv run obsidian-frontmatter --help 2>&1 | head -3
-
-echo -e "\n=== All checks complete ==="
+# RAP Obsidian Utils
+cd rap_obsidian_utils && uv run obsidian-frontmatter --help && cd ..
 ```
 
 ---
@@ -275,7 +267,7 @@ echo -e "\n=== All checks complete ==="
 Ensure you're in the correct directory and dependencies are installed:
 
 ```bash
-cd ~/development/anthropics/projects/<project>
+cd <project_directory>
 uv sync --reinstall
 ```
 
