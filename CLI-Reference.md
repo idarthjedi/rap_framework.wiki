@@ -208,28 +208,31 @@ When running in background mode, a menu bar icon provides:
 
 ## RAP Obsidian Utils
 
-### Main Command
+### obsidian-frontmatter
+
+Adds Obsidian-compatible YAML front matter to markdown files.
 
 ```bash
 uv run obsidian-frontmatter [OPTIONS] FILE
 ```
 
-### Required Arguments
+#### Required Arguments
 
 | Argument | Description |
 |----------|-------------|
 | `FILE` | Markdown file to process |
 
-### Options
+#### Options
 
 | Option | Short | Description |
 |--------|-------|-------------|
 | `--output-dir` | `-o` | Output directory (required) |
 | `--dry-run` | `-n` | Preview without writing |
 | `--verbose` | `-v` | Show detailed output |
+| `--quiet` | `-q` | Suppress output except errors |
 | `--help` | | Show help |
 
-### Examples
+#### Examples
 
 ```bash
 # Process a file
@@ -247,27 +250,82 @@ for f in *.md; do
 done
 ```
 
-### Output
+---
+
+### obsidian-sync
+
+Synchronizes markdown files between directories, copying only changed files.
+
+```bash
+uv run obsidian-sync [OPTIONS] SOURCE_DIR DEST_DIR
+```
+
+#### Required Arguments
+
+| Argument | Description |
+|----------|-------------|
+| `SOURCE_DIR` | Source directory containing markdown files |
+| `DEST_DIR` | Destination directory for synced files |
+
+#### Options
+
+| Option | Short | Description |
+|--------|-------|-------------|
+| `--dry-run` | `-n` | Preview without copying |
+| `--verbose` | `-v` | Show detailed file list |
+| `--quiet` | `-q` | Suppress output except errors |
+| `--help` | | Show help |
+
+#### Change Detection
+
+Files are synced when:
+1. File doesn't exist in destination (new)
+2. Source file has newer modification time (modified)
+3. If mtimes match, content hash differs (content changed)
+
+#### Examples
+
+```bash
+# Sync markdown files
+uv run obsidian-sync ~/RAP/output ~/Obsidian/Research
+
+# Dry run (preview what would sync)
+uv run obsidian-sync -n ~/RAP/output ~/Obsidian/Research
+
+# Verbose output (show all files)
+uv run obsidian-sync -v ~/RAP/output ~/Obsidian/Research
+```
+
+#### Output
 
 ```
-Processing: paper.md
-  Title: "Research Methods in Education"
-  Authors: John Smith, Jane Doe
-  Publication: Journal of Education
-  Date: January 2024
-  Output: ./output/paper.md
+Source: /Users/you/RAP/output
+Destination: /Users/you/Obsidian/Research
+
+╭──────────────── Sync Summary ────────────────╮
+│ Synced: 5 file(s)                            │
+│ Skipped: 12 file(s)                          │
+╰──────────────────────────────────────────────╯
 ```
 
 With `--dry-run`:
 ```
-[DRY RUN] Would write to: ./output/paper.md
-  Title: "Research Methods in Education"
-  Authors:
-    - "[[John Smith]]"
-    - "[[Jane Doe]]"
-  Book: "[[Journal of Education]]"
-  Date: "January 2024"
+                Files to Sync (3)
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━┓
+┃ File                           ┃ Reason      ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━┩
+│ paper1.md                      │ new         │
+│ paper2.md                      │ modified    │
+│ folder/paper3.md               │ new         │
+└────────────────────────────────┴─────────────┘
 ```
+
+#### Notes
+
+- Only `.md` files are synced
+- Directory structure is preserved
+- Files are never deleted from destination
+- Uses `~` expansion for paths
 
 ---
 

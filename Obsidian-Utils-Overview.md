@@ -1,6 +1,11 @@
 # Obsidian Utils Overview
 
-RAP Obsidian Utils is a collection of utilities for working with Obsidian markdown files. The primary tool extracts metadata from markdown content and adds Obsidian-compatible YAML front matter.
+RAP Obsidian Utils is a collection of utilities for working with Obsidian markdown files:
+
+| Utility | Purpose |
+|---------|---------|
+| `obsidian-frontmatter` | Extract metadata and add Obsidian-compatible YAML front matter |
+| `obsidian-sync` | Sync changed markdown files between directories |
 
 ## Purpose
 
@@ -9,18 +14,27 @@ When importing documents (especially academic papers) into Obsidian, you often w
 1. **Structured metadata** - Title, authors, publication in front matter
 2. **Wiki-links** - Authors and publications as `[[linked]]` notes
 3. **Consistent format** - Same structure across all imported files
+4. **Efficient syncing** - Copy only changed files to your vault
 
-This utility automates that process:
+These utilities automate that process:
 
 ```
 ┌─────────────────────┐     ┌──────────────────┐     ┌─────────────────────┐
-│   Input Markdown    │────►│  Obsidian Utils  │────►│  Output Markdown    │
-│                     │     │                  │     │                     │
+│   Input Markdown    │────►│  obsidian-       │────►│  Output Markdown    │
+│                     │     │  frontmatter     │     │                     │
 │  # Title            │     │  • Extract title │     │  ---                │
 │  **Author:** Name   │     │  • Parse authors │     │  Title: "Title"     │
 │  **Publication:**   │     │  • Format date   │     │  Authors:           │
 │                     │     │  • Add wikilinks │     │    - "[[Name]]"     │
 └─────────────────────┘     └──────────────────┘     └─────────────────────┘
+                                    │
+                                    ▼
+                            ┌──────────────────┐     ┌─────────────────────┐
+                            │  obsidian-sync   │────►│  Obsidian Vault     │
+                            │  • Compare mtime │     │                     │
+                            │  • Hash if equal │     │  Only changed files │
+                            │  • Copy changed  │     │  are copied         │
+                            └──────────────────┘     └─────────────────────┘
 ```
 
 ## Installation
@@ -229,18 +243,69 @@ Soft warnings that don't prevent output:
 - No date found
 - Unusual date format
 
+---
+
+## obsidian-sync
+
+Synchronizes markdown files between directories, copying only changed files.
+
+### Basic Usage
+
+```bash
+# Sync all changed .md files
+uv run obsidian-sync ~/RAP/output ~/Obsidian/Research
+
+# Dry run (preview what would sync)
+uv run obsidian-sync -n ~/RAP/output ~/Obsidian/Research
+
+# Verbose (show file list)
+uv run obsidian-sync -v ~/RAP/output ~/Obsidian/Research
+```
+
+### Change Detection
+
+The utility determines which files need syncing:
+
+| Condition | Action |
+|-----------|--------|
+| File doesn't exist in destination | Sync (new) |
+| Source mtime > destination mtime | Sync (modified) |
+| Mtimes equal, hashes differ | Sync (content changed) |
+| Mtimes equal, hashes match | Skip (unchanged) |
+
+### Features
+
+- **Recursive** - Syncs subdirectories, preserving folder structure
+- **Markdown only** - Only `.md` files are synced
+- **Non-destructive** - Never deletes files from destination
+- **Efficient** - Checks mtime first, only hashes when needed
+
+### Example Output
+
+```
+Source: /Users/you/RAP/output
+Destination: /Users/you/Obsidian/Research
+
+╭──────────────── Sync Summary ────────────────╮
+│ Synced: 5 file(s)                            │
+│ Skipped: 12 file(s)                          │
+╰──────────────────────────────────────────────╯
+```
+
+---
+
 ## Integration with RAP
 
 ### Workflow with RAP Platform
 
 ```
-┌─────────┐     ┌─────────┐     ┌──────────────┐     ┌─────────┐
-│   PDF   │────►│   RAP   │────►│ Obsidian     │────►│ Obsidian│
-│         │     │Platform │     │ Utils        │     │  Vault  │
-│         │     │         │     │              │     │         │
-│ paper.  │     │ Convert │     │ Add front    │     │ paper.  │
-│ pdf     │     │ to MD   │     │ matter       │     │ md      │
-└─────────┘     └─────────┘     └──────────────┘     └─────────┘
+┌─────────┐     ┌─────────┐     ┌──────────────┐     ┌──────────┐     ┌─────────┐
+│   PDF   │────►│   RAP   │────►│ obsidian-    │────►│ obsidian-│────►│ Obsidian│
+│         │     │Platform │     │ frontmatter  │     │ sync     │     │  Vault  │
+│         │     │         │     │              │     │          │     │         │
+│ paper.  │     │ Convert │     │ Add front    │     │ Copy     │     │ paper.  │
+│ pdf     │     │ to MD   │     │ matter       │     │ changed  │     │ md      │
+└─────────┘     └─────────┘     └──────────────┘     └──────────┘     └─────────┘
 ```
 
 ### RAP Output as Input
@@ -263,10 +328,28 @@ Content...
 ### Batch Processing
 
 ```bash
-# Process all RAP outputs
+# Process all RAP outputs with frontmatter
 for f in ~/Documents/RAP/output/*.md; do
-    uv run obsidian-frontmatter -o ~/Obsidian/Research "$f"
+    uv run obsidian-frontmatter -o ~/Documents/RAP/processed "$f"
 done
+
+# Then sync to Obsidian vault
+uv run obsidian-sync ~/Documents/RAP/processed ~/Obsidian/Research
+```
+
+### Continuous Sync Workflow
+
+For ongoing sync operations:
+
+```bash
+# Initial setup: process and sync all files
+for f in ~/Documents/RAP/output/*.md; do
+    uv run obsidian-frontmatter -o ~/Documents/RAP/processed "$f"
+done
+uv run obsidian-sync ~/Documents/RAP/processed ~/Obsidian/Research
+
+# Later: just sync changed files (fast)
+uv run obsidian-sync ~/Documents/RAP/processed ~/Obsidian/Research
 ```
 
 ## Error Handling
