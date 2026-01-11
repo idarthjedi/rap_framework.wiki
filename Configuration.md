@@ -132,19 +132,33 @@ Located at `config/config.json`:
 ```json
 {
   "name": "RAP Research",
+  "enabled": true,
+  "trigger": "auto",
+  "archive": true,
   "global_exclude_paths": ["*/EndNote/*", "*/Staging/*"],
   "watch": {
-    "folder": "/Users/you/Research/Inbox",
-    "patterns": ["*.pdf"],
-    "recursive": true,
-    "stability_seconds": 2,
-    "delete_on_success": false
+    "base_folder": "/Users/you/Research/Inbox",
+    "file_patterns": ["*.pdf"],
+    "stability_check_seconds": 2,
+    "stability_timeout_seconds": 60
   },
   "pipeline": {
     "scripts": [...]
   }
 }
 ```
+
+### Watcher Fields
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `name` | string | (required) | Display name for the watcher |
+| `enabled` | bool | `true` | Whether this watcher is active |
+| `trigger` | string | `"auto"` | `"auto"` (file watching) or `"manual"` (menu click) |
+| `archive` | bool | (varies) | Archive files after processing (default: true for auto, false for manual) |
+| `global_exclude_paths` | array | `[]` | Patterns to exclude from all processing |
+| `watch` | object | (required) | Watch configuration (see below) |
+| `pipeline` | object | (required) | Pipeline configuration |
 
 ### Watch Configuration
 

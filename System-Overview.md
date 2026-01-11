@@ -126,6 +126,31 @@ Add front matter to existing markdown:
 └──────────┘     └──────────┘     └─────────┘
 ```
 
+### Pattern 5: Manual Trigger
+
+On-demand processing via menu bar click:
+
+```
+┌──────────────┐     ┌──────────┐     ┌───────────┐
+│  Menu Click  │────►│ Importer │────►│  External │
+│ "Run Manual" │     │ Pipeline │     │   Tool    │
+└──────────────┘     └──────────┘     └───────────┘
+       │                   │                │
+       │                   ▼                ▼
+       │            Scripts run       Tool manages
+       │            with {base_folder} own file ops
+       │                   │
+       │                   ▼
+       │            No file watching
+       │            No archiving (optional)
+       └──────────────────────────────────────────
+```
+
+**Use cases:**
+- Sync operations between folders
+- Batch processing entire directories
+- External tool integration (e.g., `obsidian-sync`)
+
 ## Data Flow
 
 ### Document Lifecycle

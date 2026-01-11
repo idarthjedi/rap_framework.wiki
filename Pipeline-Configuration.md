@@ -385,6 +385,90 @@ Add a `--dry-run` flag to your scripts:
 }
 ```
 
+## Manual Trigger Watchers
+
+Watchers can be configured to run only when triggered from the menu bar, rather than automatically on file changes.
+
+### Trigger Modes
+
+| Mode | Behavior |
+|------|----------|
+| `auto` (default) | Watches for file changes, processes on startup |
+| `manual` | Only runs when clicked in "Run Manual" menu |
+
+### Manual Watcher Configuration
+
+```json
+{
+  "name": "Obsidian Sync",
+  "trigger": "manual",
+  "archive": false,
+  "watch": {
+    "base_folder": "~/RAP/SyncFolder"
+  },
+  "pipeline": {
+    "scripts": [
+      {
+        "name": "Sync Files",
+        "type": "command",
+        "path": "uv run obsidian-sync",
+        "cwd": "~/development/projects/rap_obsidian_utils",
+        "args": ["{base_folder}", "~/Obsidian/Destination/"]
+      }
+    ]
+  }
+}
+```
+
+### Archive Behavior
+
+The `archive` field controls whether files are moved to `_Archived/` after processing:
+
+| Setting | Behavior |
+|---------|----------|
+| `true` | Archive files after successful processing |
+| `false` | Leave files in place |
+| (not set) | Default: `true` for auto, `false` for manual |
+
+### Variables for Manual Watchers
+
+Manual watchers have access to a limited set of variables (no file-specific context):
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `{base_folder}` | Watch folder path | `/Users/you/RAP/SyncFolder` |
+| `{log_level}` | Current log level | `DEBUG` |
+
+File-specific variables (`{file_path}`, `{filename}`, etc.) are **not available** for manual watchers.
+
+### Menu Bar Integration
+
+Manual watchers appear in a "Run Manual" submenu:
+
+```
+RAP Importer - 3 watchers
+Files processed: 150
+  RAP Research: 143
+  Obsidian Transformer: 7
+  Obsidian Sync: 0
+---
+Run Manual ▶
+  Obsidian Sync     <-- Click to run pipeline
+---
+Retry - 0
+Open Log File
+Quit
+```
+
+### Use Cases
+
+- **Sync operations:** Sync files between folders on-demand
+- **Batch processing:** Run commands that operate on entire folders
+- **Manual backups:** Trigger backup scripts when ready
+- **External tool integration:** Run tools that manage their own file processing
+
+---
+
 ## Complete Configuration Example
 
 ```json
