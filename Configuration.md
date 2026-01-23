@@ -125,6 +125,32 @@ $OUTPUT_DIR/scholarly_assessment_20251222_0145/
 
 ## RAP Importer Plugin
 
+### Environment Variables (.env)
+
+Machine-specific paths are stored in `config/.env` (gitignored):
+
+```bash
+# Copy template and customize
+cp config/.env.example config/.env
+```
+
+**Available variables:**
+
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `RAP_BASE` | RAP platform data root | `~/RAP` |
+| `DEV_BASE` | Development projects root | `~/development/anthropics/projects` |
+| `OBSIDIAN_BASE` | Obsidian vault root | `~/Obsidian/Leadership` |
+
+**Usage in config.json:**
+
+```json
+{
+  "base_folder": "${RAP_BASE}/RAPPlatform-Import/",
+  "cwd": "${DEV_BASE}/research_analysis_platform"
+}
+```
+
 ### Main Configuration (config.json)
 
 Located at `config/config.json`:
@@ -220,6 +246,8 @@ Each script in the pipeline processes files sequentially:
 | `{group_path}` | Path between database and file | `Group` |
 | `{base_folder}` | Watch folder path | `/Users/you/Inbox` |
 | `{log_level}` | Current log level | `DEBUG` |
+| `${VAR}` | Environment variable | `${RAP_BASE}` → `/Users/you/RAP` |
+| `~` | Home directory | `~/Documents` → `/Users/you/Documents` |
 
 ### Path Filtering
 

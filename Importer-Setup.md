@@ -32,7 +32,30 @@ cd rap_importer_plugin
 uv sync
 ```
 
-### 2. Compile AppleScript
+### 2. Configure Environment Variables
+
+Create a `.env` file with machine-specific paths:
+
+```bash
+cp config/.env.example config/.env
+```
+
+Edit `config/.env` with your paths:
+
+```bash
+# Root folder for RAP platform data (watch folders, archives)
+RAP_BASE=~/RAP
+
+# Root folder for development projects
+DEV_BASE=~/development/anthropics/projects
+
+# Root folder for Obsidian vault
+OBSIDIAN_BASE=~/Obsidian/Leadership
+```
+
+These variables are used in `config.json` as `${RAP_BASE}`, `${DEV_BASE}`, etc.
+
+### 3. Compile AppleScript
 
 The DEVONthink integration script must be compiled:
 
@@ -42,7 +65,7 @@ osacompile -o scripts/devonthink_importer.scpt scripts/devonthink_importer.apple
 
 **Important:** Recompile after any changes to `.applescript` source files.
 
-### 3. Grant Permissions
+### 4. Grant Permissions
 
 macOS requires explicit permissions for automation:
 
@@ -52,7 +75,7 @@ macOS requires explicit permissions for automation:
 4. Select **Files and Folders** in sidebar
 5. Enable access to your watch folder
 
-### 4. Verify DEVONthink Connection
+### 5. Verify DEVONthink Connection
 
 ```bash
 # Test AppleScript can communicate with DEVONthink

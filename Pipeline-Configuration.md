@@ -108,6 +108,32 @@ Variables in `args` are replaced at runtime:
 | `{base_folder}` | Watch folder path | `/Users/you/Inbox` |
 | `{log_level}` | Current log level | `DEBUG` |
 
+### Environment Variable Expansion
+
+In addition to runtime variables, paths support environment variable expansion:
+
+| Syntax | Description | Example |
+|--------|-------------|---------|
+| `${VAR}` | Environment variable | `${RAP_BASE}` → `/Users/you/RAP` |
+| `~` | Home directory | `~/Documents` → `/Users/you/Documents` |
+
+**Example with env vars:**
+
+```json
+{
+  "name": "Analyze Paper",
+  "type": "command",
+  "path": "uv run rap scholarly_assessment",
+  "cwd": "${DEV_BASE}/research_analysis_platform",
+  "args": [
+    "{file_path}",
+    "--output-dir=${OBSIDIAN_BASE}/Slip-Box/{group_path}/"
+  ]
+}
+```
+
+Environment variables are defined in `config/.env`. See [[Configuration#RAP-Importer-Plugin]] for details.
+
 ### Path Breakdown Example
 
 For file `/Users/you/Inbox/Research/Papers/2024/article.pdf`:
@@ -404,7 +430,7 @@ Watchers can be configured to run only when triggered from the menu bar, rather 
   "trigger": "manual",
   "archive": false,
   "watch": {
-    "base_folder": "~/RAP/SyncFolder"
+    "base_folder": "${RAP_BASE}/SyncFolder"
   },
   "pipeline": {
     "scripts": [
@@ -412,8 +438,8 @@ Watchers can be configured to run only when triggered from the menu bar, rather 
         "name": "Sync Files",
         "type": "command",
         "path": "uv run obsidian-sync",
-        "cwd": "~/development/projects/rap_obsidian_utils",
-        "args": ["{base_folder}", "~/Obsidian/Destination/"]
+        "cwd": "${DEV_BASE}/rap_obsidian_utils",
+        "args": ["{base_folder}", "${OBSIDIAN_BASE}/Destination/"]
       }
     ]
   }
