@@ -6,7 +6,7 @@ Welcome to the **Research Assistant Platform (RAP) Framework** documentation. Th
 
 | Project | Repository | Description |
 |---------|------------|-------------|
-| **Research Assistant Platform** | [rap_framework](https://github.com/idarthjedi/rap_framework) | LLM-powered academic paper analysis with configurable plans, multi-provider agents (Ollama, Anthropic, OpenAI), and automated methodology classification |
+| **Research Assistant Platform** | [rap_framework](https://github.com/idarthjedi/rap_framework) | LLM-powered academic paper analysis with configurable plans, multi-provider agents (Ollama, llama.cpp, Anthropic, OpenAI), and automated methodology classification |
 | **RAP Importer Plugin** | [rap_framework_plugins](https://github.com/idarthjedi/rap_framework_plugins) | macOS file watcher for automatic PDF import to DEVONthink with OCR and smart routing |
 | **RAP Obsidian Utils** | [rap_obsidian_utils](https://github.com/idarthjedi/rap_obsidian_utils) | Markdown utilities for Obsidian: metadata extraction and YAML front matter management |
 
@@ -86,6 +86,7 @@ uv run obsidian-frontmatter -o ./output paper.md
 | Technology | Used By | Purpose |
 |------------|---------|---------|
 | **Ollama** | RAP | Local LLM inference |
+| **llama.cpp** | RAP | Local LLM inference via OpenAI-compatible `llama-server` |
 | **UV** | All | Python package management |
 | **Watchdog** | Importer | File system monitoring |
 | **DEVONthink** | Importer | Document management (macOS) |

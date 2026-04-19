@@ -198,6 +198,7 @@ git push
 | Implementation details | Project `CLAUDE.md` files |
 | Configuration validation rules | `config/config.validation.md` |
 | Step implementation patterns | `config/step_creation_guide.md` |
+| Agent provider creation patterns | `config/agent_creation_guide.md` |
 | JSON schema | `config/config.schema.json` |
 
 **Key principle:** Avoid duplicating detailed technical information—link to authoritative sources instead.

@@ -126,7 +126,7 @@ src/research_assistant_platform/
 │   ├── factory.py            # AgentFactory for creating agents
 │   ├── validation.py         # Response validation
 │   ├── prompts/              # PromptLoader, PromptRenderer
-│   └── providers/            # ollama/, anthropic/, openai/
+│   └── providers/            # ollama/, llamacpp/, anthropic/, openai/
 ├── functions/                # Step function modules
 │   ├── generic/              # Reusable utilities
 │   │   ├── converter.py      # File conversion
@@ -171,7 +171,8 @@ src/research_assistant_platform/
         │                   │   │                           │
         │ generic/          │   │ providers/                │
         │ scholarly_*/      │   │   ollama/                 │
-        │ expert_grader/    │   │   anthropic/              │
+        │ expert_grader/    │   │   llamacpp/               │
+        │                   │   │   anthropic/              │
         │                   │   │   openai/                 │
         └───────────────────┘   └───────────────────────────┘
 ```
@@ -183,15 +184,17 @@ RAP supports multiple LLM providers through a unified interface:
 | Provider | Models | Use Case |
 |----------|--------|----------|
 | **Ollama** | Local models (llama, mistral, etc.) | Privacy, no API costs |
+| **llama.cpp** | Any GGUF model via `llama-server` | Local inference, OpenAI-compatible API |
 | **Anthropic** | Claude 3.5, Claude 3 | High quality analysis |
 | **OpenAI** | GPT-4, GPT-3.5 | Broad compatibility |
 
-**Provider selection:** Specified in plan configuration via `model` field:
+**Provider selection:** Specified in plan configuration via `provider` + `model` fields:
 ```json
 {
-  "model": "ollama:gpt-oss:20b",      // Local
-  "model": "anthropic:claude-3-sonnet", // Cloud
-  "model": "openai:gpt-4"              // Cloud
+  "provider": "ollama",    "model": "gpt-oss:20b",               // Local
+  "provider": "llamacpp",  "model": "local-model",               // Local
+  "provider": "anthropic", "model": "claude-3-5-sonnet-20241022",// Cloud
+  "provider": "openai",    "model": "gpt-4-turbo"                // Cloud
 }
 ```
 

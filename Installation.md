@@ -52,7 +52,9 @@ uv run rap
 ### 4. Test the Installation
 
 ```bash
-# Ensure Ollama is running
+# Ensure a local inference backend is running:
+#   - Ollama:   ollama serve &
+#   - llama.cpp: llama-server -m /path/to/model.gguf &
 ollama serve &
 
 # Run a test analysis (use any PDF or markdown file)

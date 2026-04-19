@@ -42,7 +42,13 @@ uv python install 3.12
 
 ## Research Assistant Platform (RAP)
 
-### Ollama
+### Local LLM Backend (choose one or both)
+
+RAP supports two local-inference backends — Ollama and llama.cpp. They can
+coexist; the backend is selected per agent step via the `provider` field in
+`config/config.json`.
+
+#### Option A — Ollama
 
 RAP uses Ollama for local LLM inference:
 
@@ -62,6 +68,22 @@ ollama pull gpt-oss:20b
 
 **Note:** The model name is configurable in `config/config.json`. Check your plan's `model` field for the required model.
 
+#### Option B — llama.cpp
+
+RAP can talk to [llama.cpp](https://github.com/ggerganov/llama.cpp)'s
+`llama-server`, which exposes an OpenAI-compatible API at
+`/v1/chat/completions`. No API key is required for local use.
+
+```bash
+# Build llama.cpp per upstream instructions, then:
+llama-server -m /path/to/model.gguf
+# Default port: 8080
+```
+
+RAP connects to `http://127.0.0.1:8080` by default; override with
+`RAP_LLAMACPP_BASE_URL`. Set `"provider": "llamacpp"` on the agent steps you
+want to route through llama.cpp.
+
 ### API Keys (Optional)
 
 For cloud LLM providers, set API keys in `~/.config/rap/.env`:
@@ -71,7 +93,7 @@ For cloud LLM providers, set API keys in `~/.config/rap/.env`:
 | Anthropic | `ANTHROPIC_API_KEY` |
 | OpenAI | `OPENAI_API_KEY` |
 
-These are only required if using cloud providers instead of local Ollama.
+These are only required if using cloud providers instead of a local backend.
 
 ### Verify RAP Setup
 

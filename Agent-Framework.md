@@ -16,10 +16,10 @@ RAP includes a multi-provider agent framework for LLM integration. This page cov
 │         ▼                  ▼                     ▼               │
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │                     Providers                            │    │
-│  │  ┌─────────┐    ┌───────────┐    ┌──────────┐          │    │
-│  │  │ Ollama  │    │ Anthropic │    │  OpenAI  │          │    │
-│  │  │ (local) │    │  (cloud)  │    │  (cloud) │          │    │
-│  │  └─────────┘    └───────────┘    └──────────┘          │    │
+│  │  ┌─────────┐  ┌──────────┐  ┌───────────┐  ┌────────┐  │    │
+│  │  │ Ollama  │  │ llama.cpp│  │ Anthropic │  │ OpenAI │  │    │
+│  │  │ (local) │  │ (local)  │  │  (cloud)  │  │ (cloud)│  │    │
+│  │  └─────────┘  └──────────┘  └───────────┘  └────────┘  │    │
 │  └─────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -50,6 +50,39 @@ ollama pull gpt-oss:20b
 ```
 
 **Available models:** Run `ollama list` to see installed models.
+
+### llama.cpp (Local, OpenAI-compatible)
+
+Run local GGUF models via [llama.cpp](https://github.com/ggerganov/llama.cpp)'s
+`llama-server`, which exposes an OpenAI-compatible API. No API key required
+for local use.
+
+```json
+{
+  "provider": "llamacpp",
+  "model": "local-model"
+}
+```
+
+**Configuration:**
+- Server URL: `RAP_LLAMACPP_BASE_URL` (default: `http://127.0.0.1:8080`)
+- Default model sent in requests: `RAP_LLAMACPP_MODEL` (default: `local-model`)
+- Timeout: `RAP_LLAMACPP_TIMEOUT` (default: 300 seconds)
+- Optional API key for reverse-proxied setups: `RAP_LLAMACPP_API_KEY`
+- Capabilities: `TEXT_GENERATION`, `STRUCTURED_OUTPUT` (JSON mode)
+
+**Setup:**
+```bash
+# Build llama.cpp and start the server (see upstream docs)
+llama-server -m /path/to/model.gguf
+```
+
+`llama-server` typically serves a single model at a time and ignores the
+`model` field in requests, so `"local-model"` is a safe placeholder. For
+multi-model or remote setups, set `RAP_LLAMACPP_MODEL` to the desired name.
+
+**Aliases:** `llamacpp`, `llama-cpp`, `llama_cpp` all resolve to the same
+provider.
 
 ### Anthropic (Cloud)
 
@@ -98,7 +131,7 @@ Models are specified as `provider:model_name`:
 ```
 ollama:gpt-oss:20b
 │      └─────────── Model name (provider-specific)
-└──────────────────── Provider (ollama, anthropic, openai)
+└──────────────────── Provider (ollama, llamacpp, anthropic, openai)
 ```
 
 ### Model Override
@@ -131,6 +164,8 @@ prompts/
 │   ├── assess_quantitative.md
 │   ├── assess_qualitative.md
 │   └── assess_mixed.md
+├── llamacpp/
+│   └── ...
 ├── anthropic/
 │   └── ...
 └── openai/

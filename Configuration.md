@@ -8,47 +8,93 @@ RAP uses a layered configuration system with multiple file types.
 
 ### Environment Configuration (.env)
 
-User settings stored at `~/.config/rap/.env`:
+User settings are stored at `~/.config/rap/.env`. Both `.env.example` (the template) and the generated user file are organized into labelled sections. Section headers are machine-parseable (`rap-setup --section NAME` relies on them):
 
 ```bash
-# Output directory for analysis results
+# Research Assistant Platform (RAP) — User Configuration
+
+# ═══════════════════════════════════════════════════════════════════════
+# [global]
+# Framework-wide paths, logging, and runtime toggles.
+# ═══════════════════════════════════════════════════════════════════════
 RAP_OUTPUT_DIR=~/Documents/RAP/output
-
-# Cache directory for converted files
 RAP_CACHE_DIR=~/.cache/rap
-
-# Ollama server URL
-RAP_OLLAMA_BASE_URL=http://localhost:11434
-
-# External prompts directory
 RAP_PROMPTS_DIR=~/.config/rap/prompts
-
-# Configuration file path (optional override)
-RAP_CONFIG_FILE=~/.config/rap/config/config.json
-
-# Headless mode for batch processing
 RAP_HEADLESS=false
-
-# Docling OCR (for scanned PDFs)
 RAP_DOCLING_OCR=true
+
+# ═══════════════════════════════════════════════════════════════════════
+# [agent]
+# Framework-wide agent defaults. Per-provider sections may override these.
+# ═══════════════════════════════════════════════════════════════════════
+RAP_AGENT_PROVIDER=ollama
+RAP_LLM_TIMEOUT=300
+RAP_MAX_TOKENS_PER_STEP=50000
+RAP_MAX_COST_PER_PLAN=10.00
+RAP_MAX_RETRIES=3
+
+# ═══════════════════════════════════════════════════════════════════════
+# [anthropic]
+# Any RAP_ANTHROPIC_* overrides the corresponding RAP_* in [agent] / [global].
+# ═══════════════════════════════════════════════════════════════════════
+ANTHROPIC_API_KEY=
+RAP_ANTHROPIC_MODEL=claude-sonnet-4-20250514
+# @overrides RAP_MAX_TOKENS_PER_STEP
+RAP_ANTHROPIC_MAX_TOKENS=4096
+
+# ═══════════════════════════════════════════════════════════════════════
+# [openai]
+# ═══════════════════════════════════════════════════════════════════════
+OPENAI_API_KEY=
+RAP_OPENAI_MODEL=gpt-5
+
+# ═══════════════════════════════════════════════════════════════════════
+# [ollama]
+# ═══════════════════════════════════════════════════════════════════════
+RAP_OLLAMA_BASE_URL=http://localhost:11434
+RAP_OLLAMA_MODEL=gpt-oss:20b
+# @overrides RAP_LLM_TIMEOUT
+RAP_OLLAMA_TIMEOUT=300
+
+# ═══════════════════════════════════════════════════════════════════════
+# [llamacpp]
+# ═══════════════════════════════════════════════════════════════════════
+RAP_LLAMACPP_BASE_URL=http://127.0.0.1:8080
+RAP_LLAMACPP_MODEL=local-model
+# @overrides RAP_LLM_TIMEOUT
+RAP_LLAMACPP_TIMEOUT=300
+RAP_LLAMACPP_API_KEY=
 ```
+
+**Sections:** `[global]`, `[agent]`, `[anthropic]`, `[openai]`, `[ollama]`, `[llamacpp]`.
+
+**Override convention:** any `RAP_<PROVIDER>_*` variable overrides the corresponding `RAP_*` from `[agent]` or `[global]`. Non-obvious overrides are marked with `# @overrides RAP_<VAR>`.
 
 **Configuration priority:**
 1. CLI flags (highest)
-2. Environment variables
-3. `~/.config/rap/.env`
-4. Project `.env` (fallback)
+2. Environment variables (process-level)
+3. `~/.config/rap/.env` — **always wins if it exists**
+4. Project `.env` (fallback only when no user config exists)
 
 ### Managing Environment
 
 ```bash
-# Interactive setup (recommended)
+# Interactive setup — walks every variable in the template
 uv run rap-setup
 
-# Show current configuration
+# Target a single section (repeatable). Other sections preserved verbatim.
+uv run rap-setup --section anthropic
+uv run rap-setup --section openai --section ollama
+
+# Show current configuration — section headers colorized, @overrides displayed inline
 uv run rap-setup --show
 
-# Reset to defaults
+# Non-interactively reformat the existing .env into the sectioned layout.
+# Preserves all user values, adds any missing template vars with defaults,
+# and moves vars not in the current template into a [deprecated] tail section.
+uv run rap-setup --migrate
+
+# Reset to template defaults (prompts for confirmation)
 uv run rap-setup --reset
 ```
 

@@ -217,7 +217,8 @@ All projects use consistent naming:
 │   ├── config.json         # RAP Platform plans
 │   └── config.schema.json  # Schema validation
 └── prompts/                # LLM prompts
-    └── ollama/
+    ├── ollama/
+    └── llamacpp/
 
 ~/.cache/rap/
 └── markdown/               # Conversion cache
@@ -260,7 +261,7 @@ All projects support similar log levels:
 
 | Project | Key Dependencies |
 |---------|------------------|
-| RAP Platform | Ollama, Anthropic SDK, OpenAI SDK, Docling, Markitdown |
+| RAP Platform | Ollama, llama.cpp (llama-server), Anthropic SDK, OpenAI SDK, Docling, Markitdown |
 | Importer | Watchdog, Rumps (menu bar), AppleScript |
 | Obsidian Utils | PyYAML |
 
