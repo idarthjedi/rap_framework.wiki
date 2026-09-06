@@ -101,12 +101,13 @@ osacompile -o scripts/devonthink_importer.scpt scripts/devonthink_importer.apple
 
 ### Script Interface
 
-The script accepts two arguments:
+The script accepts two required arguments and one optional:
 
 ```applescript
 on run argv
     set filePath to item 1 of argv      -- Full POSIX path
     set relativePath to item 2 of argv  -- Path from watch folder
+    -- item 3 of argv                   -- Optional: OCR timeout in seconds
     -- ...
 end run
 ```
@@ -115,8 +116,90 @@ end run
 ```bash
 osascript scripts/devonthink_importer.scpt \
     "/Users/you/Inbox/Research/Papers/article.pdf" \
-    "Research/Papers/article.pdf"
+    "Research/Papers/article.pdf" \
+    "300"
 ```
+
+### OCR Timeouts
+
+AppleScript waits a default of **120 seconds** for a reply from another
+application. OCR of a long document routinely exceeds this, and when it does
+the *wait* aborts with `AppleEvent timed out (-1712)` while DEVONthink carries
+on working in the background. The orphaned job then starves the next file's
+`ocr file` call, which returns no record — surfacing as
+`OCR did not return a record (1006)` on an unrelated document.
+
+The script therefore wraps its DEVONthink calls in explicit `with timeout`
+blocks. Configure the OCR wait from `config.json`:
+
+```json
+{
+  "name": "DEVONthink Import",
+  "type": "applescript",
+  "path": "scripts/devonthink_importer.scpt",
+  "args": ["{file_path}", "{relative_path}", "300"],
+  "timeout": 600
+}
+```
+
+**The two values are not interchangeable, and their order matters:**
+
+| Setting | Layer | Effect |
+|---------|-------|--------|
+| 3rd arg (`300`) | AppleScript Apple Event | How long to wait for DEVONthink to finish OCR |
+| `timeout` (`600`) | Python `subprocess` | Hard ceiling on the whole `osascript` process |
+
+The Python `timeout` **must exceed** the AppleScript value. If it does not,
+`osascript` is killed before the AppleScript timeout fires, replacing a clean,
+diagnosable error with an opaque process kill — and leaving DEVONthink still
+OCRing.
+
+### OCR Fallback
+
+Some born-digital PDFs wedge DEVONthink's OCR engine indefinitely: it sits at
+0% CPU, never replies, and does so regardless of destination database or group.
+Those same files import instantly via `import` and already expose a complete
+text layer, so OCR was never needed.
+
+When OCR times out, the script falls back to a plain `import` so the document
+still lands in the correct group with its hash metadata intact, and returns
+`"imported"` rather than `"success"`.
+
+### Deciding What to OCR
+
+`needsOCR()` skips OCR only when a PDF's existing text layer is unmistakable,
+measured by `scripts/pdf_text_stats.py` (which reports
+`<pages> <text_chars> <chars_per_page>`). The threshold lives in the
+`skipOCRAboveCharsPerPage` property, default **1000**.
+
+The bias is deliberate: a needless OCR pass costs seconds, but a wrongly
+skipped one leaves a document unsearchable. Measured across a research corpus:
+
+| chars/page | Character | Decision |
+|------------|-----------|----------|
+| 0 | True scans | OCR |
+| 13 – 41 | Near-scans | OCR |
+| 89 – 91 | Thin/partial text layer | OCR |
+| 146 – 1000 | Born-digital, moderate text | OCR |
+| > 1000 | Unmistakable text layer | Skip |
+
+A file that cannot be parsed at all (0 pages) is always OCR'd, since its text
+layer cannot be proven.
+
+### Searchability Guarantee
+
+After import, the script reads back the record's `word count`. A record with
+zero words is filed correctly and looks entirely normal in DEVONthink, but is
+invisible to every search — so the script raises error **1008** rather than
+letting it pass silently:
+
+```
+Imported but NOT searchable (no text layer, OCR unavailable): <path>
+```
+
+This is the one failure mode worth surfacing loudly: it only occurs when a
+document has no text layer *and* OCR could not supply one, which needs manual
+attention.
 
 ### Path Parsing
 
