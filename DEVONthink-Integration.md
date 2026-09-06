@@ -201,6 +201,36 @@ This is the one failure mode worth surfacing loudly: it only occurs when a
 document has no text layer *and* OCR could not supply one, which needs manual
 attention.
 
+### Orphan Recovery
+
+Duplicate detection relies on the `sourceHash` custom metadata, which can only
+be written *after* the record exists. If a run dies in that window — the Apple
+Event times out mid-import, the process is killed, or OCR completes after the
+script stopped waiting — the record exists but carries no hash. It is invisible
+to the hash search, so the next attempt would OCR the file again and leave a
+second copy behind.
+
+Before creating anything, the script looks in the destination group for a record
+whose `filename` matches the source file and which has **no** `sourceHash`. That
+combination is the signature of an interrupted run. The record is adopted:
+stamped with the hash and reused, returning `"recovered"`.
+
+The check runs at two points:
+
+| Point | Recovers from |
+|-------|---------------|
+| Before attempting OCR | a record left by an earlier failed run |
+| Before the import fallback | an OCR that completed after the script gave up |
+
+The second matters because `-1712` means DEVONthink stopped *replying*, not that
+it stopped *working*. Importing straight away would create a second copy of a
+document the engine was still finishing.
+
+Matching uses `filename` rather than `name`: DEVONthink strips the extension
+from `name`, and smart rules are more likely to rewrite `name` than `filename`.
+If you add a smart rule that renames files on import, revisit this — a renamed
+record can no longer be recognised as an orphan.
+
 ### Path Parsing
 
 The script parses `relativePath` to determine routing:
