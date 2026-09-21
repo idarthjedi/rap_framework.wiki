@@ -1,6 +1,6 @@
 # DEVONthink Integration
 
-This page covers the AppleScript integration between RAP Importer and DEVONthink 3, including OCR settings and smart rules.
+This page covers how RAP Importer gets documents into DEVONthink, including OCR and smart rules. There are two interchangeable importers: the **MCP importer** (the default), which talks to the DEVONthink MCP server bundled with DEVONthink 4.4+, and the original **AppleScript importer**, kept as a fallback.
 
 ## Overview
 
@@ -81,7 +81,98 @@ tell application id "DNtp"
 end tell
 ```
 
+## The MCP Importer
+
+`scripts/devonthink_importer.py` imports through the **DEVONthink MCP server** that ships inside DEVONthink.app. It takes the same arguments as the AppleScript, so the two are drop-in replacements for each other.
+
+### Choosing an Importer
+
+Both importers have an entry in `config/config.json`. **Enable exactly one:**
+
+| Entry | Type | Default |
+|-------|------|---------|
+| `DEVONthink Import (MCP)` | `python` | `enabled: true` |
+| `DEVONthink Import` | `applescript` | `enabled: false` (fallback) |
+
+To switch, flip both `enabled` flags and restart the importer. The configuration is read once at startup.
+
+> **Never enable both.** Pipeline scripts run one after another on the same file, so both importers would process every PDF. The second finds the first's record by hash and replicates it, leaving a stray replica in the destination group each time.
+
+### How It Connects
+
+The importer starts the MCP server with `--stdio` for each file and speaks JSON-RPC to it over the pipe — the same way Claude Code connects. That takes about 30 ms, needs no credentials, and works whether or not the server's HTTP mode is switched on.
+
+| Option | Effect |
+|--------|--------|
+| `--transport http` | Use the server's HTTP mode on `localhost:8420` instead. Needs the bearer token from DEVONthink's **AI ▸ MCP** settings, read automatically (or set `DEVONTHINK_MCP_TOKEN`). The token is enforced even when the settings say authentication is not required. |
+| `--no-enrich` | Skip bibliographic enrichment |
+| `--enrich-rename` | Let enrichment rename records to the paper or book title |
+
+Add options after the positional arguments in the entry's `args`.
+
+### What It Does
+
+```
+hash source file ─► search by sourcehash ─┬─ found ──► reconcile (see Recovery)
+                                          └─ new ────► import ─► stamp sourcehash
+                                                        ─► OCR (if needed) ─► trash pre-OCR copy
+                                                        ─► enrich ─► verify searchable
+```
+
+- **OCR decision** is unchanged from the AppleScript: born-digital PDFs with a full text layer skip OCR (see [Deciding What to OCR](#deciding-what-to-ocr)).
+- **OCR produces a new record.** The MCP server's `ocr_record` leaves the original in place, so the importer trashes the pre-OCR copy once the OCR'd one exists.
+- **The hash is stamped before OCR**, so an interrupted run leaves a record the next run can find.
+- **No 120-second limit.** The MCP server gives DEVONthink up to 900 seconds per call, so the AppleScript's timeout workarounds don't apply. The OCR timeout argument still bounds how long the importer waits.
+
+### The sourcehash
+
+`sourcehash` is the SHA-256 of the **source file on disk**, computed before import. Because it is taken outside DEVONthink, it names the file permanently — the OCR'd record carries it even though its bytes differ.
+
+The Research Assistant Platform computes the same value independently and writes it into Obsidian note frontmatter as `sourcehash:`, so the two stay in agreement.
+
+### Recovery
+
+A record whose file is still **byte-identical to the source** (its file hashes to its `sourcehash`) is one DEVONthink hasn't transformed yet. The importer uses that to reconcile existing records:
+
+| Situation | Outcome |
+|-----------|---------|
+| Already imported | Nothing changes; replicated if the destination group is new |
+| Interrupted before OCR | The stamped original is OCR'd, then trashed |
+| Interrupted after OCR | The leftover pre-OCR original is trashed |
+
+**Only byte-identical copies are ever trashed.** A record you have annotated or highlighted has different bytes and is never touched.
+
+### Bibliographic Enrichment
+
+After import, records with a detected DOI are enriched from CrossRef; records with an ISBN (and no DOI) from Google Books / Open Library. Journal, authors, abstract, year and similar fields land in custom metadata. Enrichment never renames records unless `--enrich-rename` is set, and a failure there never fails the import.
+
+Set `UNPAYWALL_CONTACT_EMAIL` in `config/.env` to also look up open-access PDF links. This sends the address to Unpaywall, so it is opt-in.
+
+### Output
+
+| stdout | Meaning |
+|--------|---------|
+| `success` | Imported and OCR'd |
+| `imported` | Imported without OCR (born-digital, or OCR failed/timed out) |
+| `recovered` | Repaired an interrupted earlier import |
+| `replicated` | Already in DEVONthink; filed into this group too |
+| `sourcehash=<hex>` | The file's hash, on every success |
+
+`TIMING:` lines go to stderr and appear in the importer log. Error codes 1000–1008 match the AppleScript; 1009 (MCP server unreachable), 1010 (unsafe recovery plan refused) and 1011 (could not stamp sourcehash) are new.
+
+### Manual Test
+
+Never drop test files into the live watch folder — the whole pipeline would run on them. Call the script directly:
+
+```bash
+uv run python scripts/devonthink_importer.py \
+    /path/to/file.pdf \
+    "Liberty.University/_MCPTest/file.pdf"
+```
+
 ## The Importer Script
+
+> This section describes the **AppleScript importer**, kept as a fallback. See [The MCP Importer](#the-mcp-importer) for the default.
 
 ### Source Location
 
@@ -304,6 +395,8 @@ end tell
 ## Smart Rules
 
 ### Triggering Smart Rules
+
+> **The `trigger` parameter filters rules.** `perform smart rule ... trigger OCR event` runs only rules whose trigger includes **On OCR**. DEVONthink's stock rules (Download Bibliographic Metadata, Apply Chat suggestions, and others) are **On Demand**, so the AppleScript importer's call has never run any of them. The MCP importer does bibliographic enrichment directly instead — see [Bibliographic Enrichment](#bibliographic-enrichment). The MCP server has no smart-rule tool.
 
 After import, trigger smart rules:
 

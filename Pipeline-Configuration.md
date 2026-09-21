@@ -71,6 +71,33 @@ Scripts run sequentially. If any script fails, the pipeline stops.
 }
 ```
 
+### DEVONthink Importer: MCP or AppleScript
+
+The DEVONthink step has two interchangeable implementations with identical arguments. Keep both entries next to each other in the pipeline and **enable exactly one** — both enabled would import every file twice:
+
+```json
+{
+  "name": "DEVONthink Import",
+  "type": "applescript",
+  "path": "scripts/devonthink_importer.scpt",
+  "enabled": false,
+  "args": ["{file_path}", "{relative_path}", "300"],
+  "include_paths": ["Liberty.University/*"],
+  "timeout": 600
+},
+{
+  "name": "DEVONthink Import (MCP)",
+  "type": "python",
+  "path": "scripts/devonthink_importer.py",
+  "enabled": true,
+  "args": ["{file_path}", "{relative_path}", "300"],
+  "include_paths": ["Liberty.University/*"],
+  "timeout": 600
+}
+```
+
+To switch back to the AppleScript, swap the two `enabled` values and restart the importer. The third argument is the OCR timeout in seconds; keep it below `timeout` so the importer reports a clear error before the pipeline kills it. See [DEVONthink Integration](DEVONthink-Integration#the-mcp-importer) for the MCP importer's options.
+
 ### Python Script Example
 
 ```json
