@@ -113,16 +113,27 @@ Add options after the positional arguments in the entry's `args`.
 ### What It Does
 
 ```
-hash source file ─► search by sourcehash ─┬─ found ──► reconcile (see Recovery)
+hash source file ─► search by sourcehash ─┬─ found ──► verify it is the same document
+                                          │              ├─ yes ─► replicate into this group
+                                          │              └─ no ──► FAIL (file stays put)
                                           └─ new ────► import ─► stamp sourcehash
-                                                        ─► OCR (if needed) ─► trash pre-OCR copy
+                                                        ─► OCR (if needed) ─► trash the pre-OCR copy
                                                         ─► enrich ─► verify searchable
 ```
 
 - **OCR decision** is unchanged from the AppleScript: born-digital PDFs with a full text layer skip OCR (see [Deciding What to OCR](#deciding-what-to-ocr)).
-- **OCR produces a new record.** The MCP server's `ocr_record` leaves the original in place, so the importer trashes the pre-OCR copy once the OCR'd one exists.
-- **The hash is stamped before OCR**, so an interrupted run leaves a record the next run can find.
+- **Password-protected PDFs skip OCR.** HBR articles, for example, carry an owner password: they open normally and have a full text layer, but their text can't be read from the raw file, so they look like scans. OCR always fails on them. The importer detects the encryption and skips it.
+- **OCR produces a new record.** The MCP server's `ocr_record` leaves the original in place, so the importer trashes that original — which it created moments earlier in the same run — once the OCR'd copy is confirmed.
 - **No 120-second limit.** The MCP server gives DEVONthink up to 900 seconds per call, so the AppleScript's timeout workarounds don't apply. The OCR timeout argument still bounds how long the importer waits.
+
+### Existing Records Are Never Changed
+
+Two rules protect what is already in your database:
+
+- **The importer only talks to DEVONthink through the MCP server.** It never reads or writes files inside a database package.
+- **It never modifies, OCRs or trashes a record it did not create in the same run.** When a file's hash is already in DEVONthink, the existing record is only *replicated* into the destination group — the same record, now in two places. Its name, tags, metadata, annotations and links are untouched.
+
+Before replicating, the importer checks that the match really is the same document: the record's stored `sourcehash` must equal the file's exactly, the record must be a PDF, and the page counts must agree (OCR and highlighting never change a page count; a merged or replaced document does). If no matching record passes, the import **fails** rather than filing the document against the wrong record.
 
 ### The sourcehash
 
@@ -130,17 +141,26 @@ hash source file ─► search by sourcehash ─┬─ found ──► reconcile
 
 The Research Assistant Platform computes the same value independently and writes it into Obsidian note frontmatter as `sourcehash:`, so the two stay in agreement.
 
-### Recovery
+### Pass or Fail
 
-A record whose file is still **byte-identical to the source** (its file hashes to its `sourcehash`) is one DEVONthink hasn't transformed yet. The importer uses that to reconcile existing records:
+The importer runs under the menu-bar app, which only shows failures:
+
+| Outcome | You see | The file |
+|---------|---------|----------|
+| Pass | nothing | moved to `_Archived` |
+| Fail | notification *"Import Failed: \<file\>: \<reason\>"*; after 3 tries, *"Import Failed Permanently"* | **stays in the import folder** |
+
+So there are no warnings. Anything that could lose content or file a document against the wrong record fails; everything else passes. A failure never changes DEVONthink.
 
 | Situation | Outcome |
 |-----------|---------|
-| Already imported | Nothing changes; replicated if the destination group is new |
-| Interrupted before OCR | The stamped original is OCR'd, then trashed |
-| Interrupted after OCR | The leftover pre-OCR original is trashed |
+| New file, OCR'd | pass (`success`) |
+| New file, OCR skipped or failed, has text | pass (`imported`) |
+| New file with no text at all | fail (1008) |
+| Already in DEVONthink, verified | pass (`replicated`) |
+| Hash matches a record that doesn't verify | fail (1012) |
 
-**Only byte-identical copies are ever trashed.** A record you have annotated or highlighted has different bytes and is never touched.
+An interrupted run can leave a document un-OCR'd, or leave an extra copy beside its OCR'd version. The importer leaves those alone rather than guessing; the audit reports them.
 
 ### Bibliographic Enrichment
 
@@ -150,15 +170,29 @@ Set `UNPAYWALL_CONTACT_EMAIL` in `config/.env` to also look up open-access PDF l
 
 ### Output
 
-| stdout | Meaning |
-|--------|---------|
-| `success` | Imported and OCR'd |
-| `imported` | Imported without OCR (born-digital, or OCR failed/timed out) |
-| `recovered` | Repaired an interrupted earlier import |
-| `replicated` | Already in DEVONthink; filed into this group too |
-| `sourcehash=<hex>` | The file's hash, on every success |
+Each run writes these lines to the importer log (`~/Library/Logs/rap-importer.log`):
 
-`TIMING:` lines go to stderr and appear in the importer log. Error codes 1000–1008 match the AppleScript; 1009 (MCP server unreachable), 1010 (unsafe recovery plan refused) and 1011 (could not stamp sourcehash) are new.
+| Line | Meaning |
+|------|---------|
+| `success` | Imported and OCR'd |
+| `imported` | Imported without OCR (born-digital, password-protected, or OCR failed) |
+| `replicated` | Already in DEVONthink; filed into this group too |
+| `record=<uuid>` | The DEVONthink record |
+| `name="…" location=/…/` | Its name — DEVONthink often renames records to the article title — and the group it was filed in |
+| `sourcehash=<hex>` | The file's hash |
+
+`TIMING:` lines follow on stderr. Error codes 1000–1008 match the AppleScript. New: 1009 MCP server unreachable, 1010 refused to trash a record the run did not create, 1011 could not stamp `sourcehash`, 1012 hash matched but the record did not verify, 1013 replication did not land.
+
+### Auditing Imports
+
+To check what actually landed — the menu bar can't tell you — run the read-only audit:
+
+```bash
+uv run python scripts/audit_imports.py --since 2026-09-21   # files archived since a date
+uv run python scripts/audit_imports.py --problems-only       # the whole archive
+```
+
+It hashes each PDF in `_Archived` and reports it as **found**, **duplicate**, **ambiguous**, **trashed** (only in the DEVONthink trash), **missing** or **skipped**, with the record's name, location and word count. `--since` uses the time a file was moved into the archive, since moving a file keeps its modified date. The audit can only look: it refuses to call any DEVONthink tool that changes something.
 
 ### Manual Test
 
